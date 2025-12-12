@@ -1,0 +1,79 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="container">
+    <div class="text-center mt-5">
+        <h1 class="display-3"><i class="bi bi-journal-text text-primary"></i> NotebookLLM</h1>
+        <p class="lead text-muted">AI-Powered Document Analysis and Chat</p>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="bi bi-upload text-primary" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">Upload Documents</h5>
+                    <p class="card-text">Upload your TXT, PDF, or DOCX files for AI analysis. The system automatically extracts and processes your content.</p>
+                    <a asp-controller="Documents" asp-action="Index" class="btn btn-primary">
+                        Go to Documents
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="bi bi-chat-dots text-success" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">Chat with AI</h5>
+                    <p class="card-text">Ask questions about your documents and get intelligent answers powered by advanced language models.</p>
+                    <a asp-controller="Chat" asp-action="Index" class="btn btn-success">
+                        Start Chatting
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <i class="bi bi-stars text-warning" style="font-size: 3rem;"></i>
+                    <h5 class="card-title mt-3">Get Summaries</h5>
+                    <p class="card-text">Generate AI-powered summaries of your documents to quickly understand key points and main topics.</p>
+                    <a asp-controller="Documents" asp-action="Index" class="btn btn-warning">
+                        Summarize Documents
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title">Features</h4>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <strong>Multi-Provider LLM Support:</strong> Works with OpenAI, Azure OpenAI, and Ollama (local models)
+                        </li>
+                        <li class="list-group-item">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <strong>RAG Technology:</strong> Uses Retrieval-Augmented Generation for accurate, context-aware answers
+                        </li>
+                        <li class="list-group-item">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <strong>Multiple File Formats:</strong> Supports TXT, PDF, and DOCX documents
+                        </li>
+                        <li class="list-group-item">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <strong>Source Attribution:</strong> See which parts of your documents were used to answer questions
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

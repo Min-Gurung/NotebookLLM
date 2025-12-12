@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="NotebookLLM.Services\NotebookLLM.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="NotebookLLM.Core\**" />
+    <Compile Remove="NotebookLLM.Services\**" />
+    <Content Remove="NotebookLLM.Core\**" />
+    <Content Remove="NotebookLLM.Services\**" />
+    <EmbeddedResource Remove="NotebookLLM.Core\**" />
+    <EmbeddedResource Remove="NotebookLLM.Services\**" />
+    <None Remove="NotebookLLM.Core\**" />
+    <None Remove="NotebookLLM.Services\**" />
+  </ItemGroup>
+
+</Project>

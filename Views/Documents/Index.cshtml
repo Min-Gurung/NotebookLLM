@@ -1,0 +1,173 @@
+@model List<NotebookLLM.Core.Models.Document>
+@{
+    ViewData["Title"] = "My Documents";
+}
+
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1>My Documents</h1>
+            <p class="text-muted">Upload and manage your documents for AI-powered analysis</p>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Upload New Document</h5>
+            <form method="post" asp-action="Upload" enctype="multipart/form-data">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <input class="form-control" type="file" name="file" accept=".txt,.pdf,.docx" required>
+                            <small class="form-text text-muted">Supported formats: TXT, PDF, DOCX</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-upload"></i> Upload Document
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">
+            <h5>No documents yet</h5>
+            <p class="mb-0">Upload your first document to get started with AI-powered analysis!</p>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var doc in Model)
+            {
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-file-earmark-text"></i> @doc.FileName
+                            </h5>
+                            <p class="card-text text-muted small">
+                                <strong>Uploaded:</strong> @doc.UploadedAt.ToLocalTime().ToString("g")<br>
+                                <strong>Size:</strong> @(doc.FileSize / 1024.0).ToString("N2") KB<br>
+                                <strong>Chunks:</strong> @doc.ChunksCount
+                            </p>
+                            @if (!string.IsNullOrEmpty(doc.Summary))
+                            {
+                                <div class="alert alert-light small">
+                                    <strong>Summary:</strong><br>
+                                    @doc.Summary
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <div class="btn-group w-100" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        onclick="generateSummary('@doc.Id', '@doc.FileName')">
+                                    <i class="bi bi-stars"></i> Summarize
+                                </button>
+                                <form method="post" asp-action="Delete" asp-route-id="@doc.Id"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Are you sure you want to delete this document?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.Count > 0)
+    {
+        <div class="text-center mt-4">
+            <a asp-controller="Chat" asp-action="Index" class="btn btn-lg btn-success">
+                <i class="bi bi-chat-dots"></i> Chat with Your Documents
+            </a>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="summaryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Document Summary</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="summaryContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Generating summary...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function generateSummary(documentId, fileName) {
+            const modal = new bootstrap.Modal(document.getElementById('summaryModal'));
+            modal.show();
+
+            document.getElementById('summaryContent').innerHTML = `
+                <div class="text-center">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2">Generating summary for ${fileName}...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(`/Documents/Summarize?id=${documentId}`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('summaryContent').innerHTML = `
+                        <div class="alert alert-success">
+                            <strong>Summary for ${fileName}:</strong><br><br>
+                            ${data.summary}
+                        </div>
+                    `;
+                    location.reload();
+                } else {
+                    document.getElementById('summaryContent').innerHTML = `
+                        <div class="alert alert-danger">Error: ${data.message}</div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('summaryContent').innerHTML = `
+                    <div class="alert alert-danger">Error generating summary: ${error.message}</div>
+                `;
+            }
+        }
+    </script>
+}

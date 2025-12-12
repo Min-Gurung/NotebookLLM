@@ -1,0 +1,176 @@
+@model List<NotebookLLM.Core.Models.Document>
+@{
+    ViewData["Title"] = "Chat with Documents";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Your Documents</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Count == 0)
+                    {
+                        <div class="alert alert-warning">
+                            <small>No documents available. Please upload documents first.</small>
+                        </div>
+                        <a asp-controller="Documents" asp-action="Index" class="btn btn-sm btn-primary w-100">
+                            Upload Documents
+                        </a>
+                    }
+                    else
+                    {
+                        <p class="small text-muted">Select documents to query (leave all unchecked for all documents)</p>
+                        <div id="documentList">
+                            @foreach (var doc in Model)
+                            {
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input document-checkbox" type="checkbox"
+                                           value="@doc.Id" id="doc_@doc.Id">
+                                    <label class="form-check-label small" for="doc_@doc.Id">
+                                        @doc.FileName
+                                        <br><span class="text-muted" style="font-size: 0.8em;">@doc.ChunksCount chunks</span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-chat-dots"></i> Chat with Your Documents
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column" style="height: 70vh;">
+                    <div id="chatMessages" class="flex-grow-1 overflow-auto mb-3">
+                        <div class="alert alert-info">
+                            <h6>Welcome to NotebookLLM Chat!</h6>
+                            <p class="mb-0">Ask questions about your uploaded documents and get AI-powered answers based on the content.</p>
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-3">
+                        <form id="chatForm" onsubmit="return sendMessage(event);">
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="questionInput"
+                                       placeholder="Ask a question about your documents..."
+                                       required autocomplete="off">
+                                <button class="btn btn-primary" type="submit" id="sendButton">
+                                    <i class="bi bi-send"></i> Send
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function sendMessage(event) {
+            event.preventDefault();
+
+            const questionInput = document.getElementById('questionInput');
+            const question = questionInput.value.trim();
+            if (!question) return false;
+
+            const sendButton = document.getElementById('sendButton');
+            const chatMessages = document.getElementById('chatMessages');
+
+            // Get selected documents
+            const selectedDocs = Array.from(document.querySelectorAll('.document-checkbox:checked'))
+                .map(cb => cb.value);
+
+            // Add user message to chat
+            addMessage('user', question);
+            questionInput.value = '';
+            sendButton.disabled = true;
+
+            // Add loading indicator
+            const loadingId = 'loading_' + Date.now();
+            addMessage('assistant', '<div class="spinner-border spinner-border-sm"></div> Thinking...', loadingId);
+
+            try {
+                const response = await fetch('/Chat/Query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        question: question,
+                        documentIds: selectedDocs.length > 0 ? selectedDocs : null
+                    })
+                });
+
+                const data = await response.json();
+
+                // Remove loading indicator
+                document.getElementById(loadingId)?.remove();
+
+                if (data.success) {
+                    // Add AI response
+                    let responseHtml = `<strong>Answer:</strong><br>${data.answer}`;
+
+                    if (data.sources && data.sources.length > 0) {
+                        responseHtml += '<br><br><strong>Sources:</strong><br>';
+                        data.sources.forEach((source, index) => {
+                            responseHtml += `
+                                <div class="alert alert-light small mb-2">
+                                    <strong>${index + 1}. ${source.documentName}</strong><br>
+                                    ${source.textSnippet}
+                                </div>
+                            `;
+                        });
+                    }
+
+                    addMessage('assistant', responseHtml);
+                } else {
+                    addMessage('assistant', `<div class="alert alert-danger">Error: ${data.message}</div>`);
+                }
+            } catch (error) {
+                document.getElementById(loadingId)?.remove();
+                addMessage('assistant', `<div class="alert alert-danger">Error: ${error.message}</div>`);
+            } finally {
+                sendButton.disabled = false;
+            }
+
+            return false;
+        }
+
+        function addMessage(role, content, id = null) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            if (id) messageDiv.id = id;
+
+            messageDiv.className = `card mb-3 ${role === 'user' ? 'bg-light' : 'border-success'}`;
+            messageDiv.innerHTML = `
+                <div class="card-body">
+                    <strong class="${role === 'user' ? 'text-primary' : 'text-success'}">
+                        ${role === 'user' ? 'You' : 'AI Assistant'}:
+                    </strong>
+                    <div class="mt-2">${content}</div>
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Allow Enter to send, Shift+Enter for new line
+        document.getElementById('questionInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage(e);
+            }
+        });
+    </script>
+}
